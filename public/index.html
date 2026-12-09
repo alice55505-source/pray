@@ -64,7 +64,7 @@ button{font:500 16px "Noto Sans TC",sans-serif;min-height:44px;padding:0 18px;bo
     <input id="q" type="search" placeholder="搜尋姓名或代禱對象">
     <div class="sum">共 <b id="tc">0</b> 張小卡・累計 <b id="tp">0</b> 次代禱</div>
   </div>
-  <p class="status" id="st">連線中…</p>
+  <p class="status" id="st">載入中…</p>
   <div class="grid" id="g"></div>
 </main>
 <div class="dlg" id="dlg"><div>
@@ -76,7 +76,7 @@ button{font:500 16px "Noto Sans TC",sans-serif;min-height:44px;padding:0 18px;bo
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let db=null,cards=[],busy=new Set();
+let cards=[],busy=new Set();
 try{const v=localStorage.getItem('pc-name');if(v)$('name').value=v}catch(e){}
 
 function render(){
@@ -95,59 +95,60 @@ function render(){
 
 let dlgCb=null;
 function dialog(title,body,cb){$('dt').textContent=title;$('db').innerHTML=body;dlgCb=cb;$('dlg').classList.add('on')}
-$('dno').onclick=()=>$('dlg').classList.remove('on');
-$('dok').onclick=()=>{const f=dlgCb;$('dlg').classList.remove('on');f&&f()};
+$('dno').onclick=()=>{$('dlg').classList.remove('on');render()};
+$('dok').onclick=()=>{const f=dlgCb;$('dlg').classList.remove('on');f&&f();render()};
 
 $('q').addEventListener('input',render);
+
+async function api(path,opt={}){
+  const r=await fetch('/api/cards'+path,{...opt,headers:{'content-type':'application/json'}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
+  return d;
+}
+const fail=(w,err)=>{$('st').textContent=w+'失敗：'+(err.message||err)};
+async function load(){
+  try{
+    cards=await api('');
+    $('st').textContent='已同步・每 5 秒自動更新・'+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    if(!$('dlg').classList.contains('on'))render();
+  }catch(err){fail('讀取',err)}
+}
 
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('name').value.trim(),target=$('target').value.trim();
   if(!name||!target)return;
-  if(!db){$('st').textContent='尚未連線，無法儲存';return}
   try{localStorage.setItem('pc-name',name)}catch(e){}
-  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  try{await db.doc('cards/'+id).set({name,target,count:0,created:Date.now()});$('target').value=''}
-  catch(err){$('st').textContent='儲存失敗：'+(err.message||err)}
+  try{await api('',{method:'POST',body:JSON.stringify({name,target})});$('target').value='';load()}
+  catch(err){fail('儲存',err)}
 });
 
 $('g').addEventListener('click',async e=>{
-  const b=e.target.closest('button[data-a]');if(!b||!db)return;
+  const b=e.target.closest('button[data-a]');if(!b)return;
   const id=b.closest('.c').dataset.id,c=cards.find(x=>x.id===id);if(!c)return;
-  const a=b.dataset.a,ref=db.doc('cards/'+id);
+  const a=b.dataset.a,path='/'+encodeURIComponent(id);
   if(a==='pray'||a==='minus'){
     if(busy.has(id))return;busy.add(id);
     try{
-      const s=await ref.get();const cur=s.exists?Number(s.data().count)||0:0;
-      const n=Math.max(0,cur+(a==='pray'?1:-1));
-      if(n!==cur)await ref.update({count:n});
-      if(a==='pray'){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
-    }catch(err){$('st').textContent='更新失敗：'+(err.message||err)}
+      const d=await api(path,{method:'PATCH',body:JSON.stringify({delta:a==='pray'?1:-1})});
+      c.count=d.count;render();
+      if(a==='pray'){const nb=document.querySelector(`.c[data-id="${CSS.escape(id)}"] .pray`);if(nb){nb.classList.add('pop')}}
+    }catch(err){fail('更新',err)}
     busy.delete(id);
   }else if(a==='del'){
-    dialog('刪除這張小卡？',`<div>${esc(c.name)}：${esc(c.target)}</div>`,()=>ref.delete().catch(err=>$('st').textContent='刪除失敗：'+(err.message||err)));
+    dialog('刪除這張小卡？',`<div>${esc(c.name)}：${esc(c.target)}</div>`,()=>api(path,{method:'DELETE'}).then(load,err=>fail('刪除',err)));
   }else if(a==='edit'){
     dialog('編輯小卡',`<label>得少姓名<input id="en" maxlength="20" value="${esc(c.name)}"></label><label>代禱對象 / 事項<input id="et" maxlength="60" value="${esc(c.target)}"></label>`,()=>{
       const name=$('en').value.trim(),target=$('et').value.trim();
-      if(name&&target&&(name!==c.name||target!==c.target))ref.update({name,target}).catch(err=>$('st').textContent='更新失敗：'+(err.message||err));
+      if(name&&target&&(name!==c.name||target!==c.target))api(path,{method:'PATCH',body:JSON.stringify({name,target})}).then(load,err=>fail('更新',err));
     });
   }
 });
 
-render();
-(async()=>{
-  const timer=setTimeout(()=>{$('st').textContent='連線逾時，請確認已登入 Claude 後重新整理'},10000);
-  try{
-    db=await window.claude?.use?.('db');
-    if(!db){clearTimeout(timer);$('st').textContent='無法連線同步資料庫（請登入 Claude 帳號後開啟）';return}
-    db.collection('cards').orderBy('created','desc').onSnapshot(snap=>{
-      clearTimeout(timer);
-      cards=snap.docs.map(d=>({id:d.id,...d.data()}));
-      $('st').textContent='已即時同步・最後更新 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
-      render();
-    },err=>{clearTimeout(timer);$('st').textContent='讀取失敗：'+(err.message||err)});
-  }catch(err){clearTimeout(timer);$('st').textContent='連線失敗：'+(err.message||err)}
-})();
+render();load();
+setInterval(()=>{if(!document.hidden)load()},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>
 </body>

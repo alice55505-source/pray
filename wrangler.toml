@@ -1,0 +1,8 @@
+name = "pray"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pray-cards"
+database_id = "8524ed78-4846-4aa3-863d-540ebd113a90"
