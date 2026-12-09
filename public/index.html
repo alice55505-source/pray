@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>得少代禱小卡</title>
 <meta name="claude:search" content="可愛的線上代禱小卡牆。每位得少一張粉彩小卡，可以加入多個代禱對象，每為對方禱告一次就按愛心 +1 累計次數。資料同步給所有開啟頁面的人。類似禱告牆、代禱清單、prayer wall。">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#ffd6e0">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="代禱小卡">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -150,7 +158,9 @@ async function api(path,opt={}){
   if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
   return d;
 }
-const fail=(w,err)=>{$('st').textContent=w+'失敗：'+(err.message||err)};
+const fail=(w,err)=>{$('st').textContent=(navigator.onLine===false||err instanceof TypeError)?'目前離線，連上網路後會自動同步':w+'失敗：'+(err.message||err)};
+window.addEventListener('online',load);
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 async function load(){
   try{
     cards=await api('');
