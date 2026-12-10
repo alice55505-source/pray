@@ -38,10 +38,10 @@ input{font-size:17px;padding:10px 14px;min-height:48px;border:2px solid var(--li
 input:focus{outline:none;border-color:var(--acc)}
 button{min-height:48px;border:0;border-radius:16px;cursor:pointer;padding:0 18px}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:12px}
-.go{background:var(--acc);color:#fff;font-size:18px}
+.go{background:var(--acc);color:#fff;font-size:18px;border-radius:999px;white-space:nowrap}
+.box form{display:grid;gap:12px}
 .go:hover{background:var(--accd)}
-.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:22px 0 16px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:22px 0 16px}
 .bar select{flex:1 1 200px;max-width:320px;font:inherit;font-size:17px;color:var(--ink);min-height:48px;padding:0 44px 0 18px;border:2px solid var(--line);border-radius:999px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' stroke='%23ff6f91' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center/18px;appearance:none;-webkit-appearance:none;cursor:pointer}
 .bar select:focus{outline:none;border-color:var(--acc)}
 .sum{display:flex;gap:8px;flex-wrap:wrap}
@@ -77,7 +77,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .box .danger{color:var(--accd)}
 .box .ok{background:var(--acc);color:#fff}
 .box .no{background:none;color:var(--mute)}
-@media(max-width:600px){.add{grid-template-columns:minmax(0,1fr)}.st{margin-left:0;width:100%}.top{gap:12px}}
+@media(max-width:600px){.bar{position:static}.bar .go,.bar select{flex:1 1 100%;max-width:none}.st{margin-left:0;width:100%}.top{gap:12px}}
 @media(prefers-reduced-motion:reduce){.fly{animation:none;opacity:0}.pray{transition:none}}
 </style>
 </head>
@@ -100,13 +100,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     </div>
   </header>
 
-  <form class="add" id="f">
-    <input id="name" required maxlength="20" placeholder="你的名字" aria-label="得少姓名">
-    <input id="target" required maxlength="60" placeholder="要為誰／什麼事禱告？" aria-label="代禱對象">
-    <button class="go" type="submit">＋ 新增</button>
-  </form>
-
   <div class="bar">
+    <button class="go" id="new" type="button">＋ 新增得少</button>
     <select id="q" aria-label="選擇得少"><option value="">全部得少</option></select>
     <div class="sum"><span class="pill"><b id="tc">0</b> 位得少</span><span class="pill">一起禱告 <b id="tp">0</b> 次</span></div>
     <span class="st" id="st">載入中…</span>
@@ -124,7 +119,6 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-5-4-9-7.3-9-11.3C3 6.8 5.1 5 7.5 5c1.9 0 3.4 1 4.5 2.6C13.1 6 14.6 5 16.5 5 18.9 5 21 6.8 21 9.7 21 13.7 17 17 12 21z" fill="#ff6f91"/></svg>';
 const TONES=['--y','--p','--b','--g'];
 let cards=[],busy=new Set();
-try{const v=localStorage.getItem('pc-name');if(v)$('name').value=v}catch(e){}
 
 function render(){
   const keep={};let foc=null;
@@ -147,10 +141,11 @@ function render(){
       <button class="more" data-a="more" type="button" aria-label="更多">⋯</button>
     </div>`).join('')}</div>
     <div class="at"><input data-n="${esc(n)}" maxlength="60" placeholder="再加一個代禱對象" value="${esc(keep[n]||'')}"><button data-a="addt" type="button">加入</button></div>
-  </article>`).join(''):`<div class="empty">${cards.length?'找不到符合的小卡':'還沒有小卡喔～<br>在上面寫下你的名字和要代禱的人吧！'}</div>`;
+  </article>`).join(''):`<div class="empty">${cards.length?'找不到符合的小卡':'還沒有小卡喔～<br>按「＋ 新增得少」開始吧！'}</div>`;
   if(foc!==null){const i=[...document.querySelectorAll('.at input')].find(x=>x.dataset.n===foc);if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
 }
 
+let cur=null;
 const open=html=>{$('box').innerHTML=html;$('dlg').classList.add('on')};
 const close=()=>{$('dlg').classList.remove('on');render()};
 $('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')close()});
@@ -176,16 +171,25 @@ async function load(){
 $('q').addEventListener('change',render);
 $('g').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.at input')){e.preventDefault();e.target.nextElementSibling.click()}});
 
-$('f').addEventListener('submit',async e=>{
+$('new').addEventListener('click',()=>{
+  let v='';try{v=localStorage.getItem('pc-name')||''}catch(e){}
+  cur=null;
+  open(`<h2>新增得少小卡</h2><form id="f">
+    <label>得少姓名<input id="name" required maxlength="20" placeholder="例如：小恩" value="${esc(v)}"></label>
+    <label>第一個代禱對象<input id="target" required maxlength="60" placeholder="例如：同學阿傑認識耶穌"></label>
+    <button class="ok" type="submit">＋ 新增</button><button class="no" data-m="x" type="button">取消</button></form>`);
+  $(v?'target':'name').focus();
+});
+$('box').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('name').value.trim(),target=$('target').value.trim();
   if(!name||!target)return;
   try{localStorage.setItem('pc-name',name)}catch(e){}
-  try{await api('',{method:'POST',body:JSON.stringify({name,target})});$('target').value='';load()}
+  close();
+  try{await api('',{method:'POST',body:JSON.stringify({name,target})});await load();const w=[...document.querySelectorAll('.who')].find(x=>x.textContent===name);if(w)w.closest('.c').scrollIntoView({behavior:'smooth',block:'center'})}
   catch(err){fail('儲存',err)}
 });
 
-let cur=null;
 $('g').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
   if(b.dataset.a==='addt'){
@@ -214,7 +218,9 @@ async function bump(c,d){
 }
 
 $('box').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-m]');if(!b||!cur)return;
+  const b=e.target.closest('button[data-m]');if(!b)return;
+  if(b.dataset.m==='x')return close();
+  if(!cur)return;
   const c=cur,path='/'+encodeURIComponent(c.id),m=b.dataset.m;
   if(m==='x')return close();
   if(m==='minus'){close();return bump(c,-1)}
