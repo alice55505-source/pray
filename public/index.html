@@ -107,7 +107,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   </form>
 
   <div class="bar">
-    <select id="q" aria-label="篩選得少或代禱對象"><option value="">全部小卡</option></select>
+    <select id="q" aria-label="選擇得少"><option value="">全部得少</option></select>
     <div class="sum"><span class="pill"><b id="tc">0</b> 位得少</span><span class="pill">一起禱告 <b id="tp">0</b> 次</span></div>
     <span class="st" id="st">載入中…</span>
   </div>
@@ -131,13 +131,11 @@ function render(){
   document.querySelectorAll('.at input').forEach(i=>{keep[i.dataset.n]=i.value;if(i===document.activeElement)foc=i.dataset.n});
   const groups=new Map();
   [...cards].sort((x,y)=>x.created-y.created).forEach(c=>{if(!groups.has(c.name))groups.set(c.name,[]);groups.get(c.name).push(c)});
-  const sel=$('q'),q=sel.value,names=[...groups.keys()],targets=[...new Set(cards.map(c=>c.target))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
-  if(q&&!(q[0]==='n'?names:targets).includes(q.slice(2)))sel.value='';
-  const qv=sel.value,qk=qv[0],qs=qv.slice(2);
-  const ok=JSON.stringify([names,targets]);
-  if(sel.dataset.k!==ok){sel.dataset.k=ok;sel.innerHTML='<option value="">全部小卡</option>'+(names.length?`<optgroup label="得少">${names.map(n=>`<option value="n:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:'')+(targets.length?`<optgroup label="代禱對象">${targets.map(t=>`<option value="t:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup>`:'');
-  sel.value=qv;}
-  const list=[...groups].map(([n,ts])=>[n,qk==='t'?ts.filter(t=>t.target===qs):ts,ts]).filter(([n,ts])=>!qv||(qk==='n'?n===qs:ts.length));
+  const sel=$('q'),names=[...groups.keys()];
+  if(sel.value&&!names.includes(sel.value))sel.value='';
+  const qv=sel.value,ok=JSON.stringify(names);
+  if(sel.dataset.k!==ok){sel.dataset.k=ok;sel.innerHTML='<option value="">全部得少</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');sel.value=qv;}
+  const list=[...groups].map(([n,ts])=>[n,ts,ts]).filter(([n])=>!qv||n===qv);
   $('tc').textContent=groups.size;
   $('tp').textContent=cards.reduce((a,c)=>a+(Number(c.count)||0),0);
   $('g').innerHTML=list.length?list.map(([n,ts,all])=>`<article class="c" style="--tone:var(${TONES[[...groups.keys()].indexOf(n)%4]})">
