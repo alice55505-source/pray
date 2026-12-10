@@ -42,7 +42,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .go{background:var(--acc);color:#fff;font-size:18px}
 .go:hover{background:var(--accd)}
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:22px 0 16px}
-.bar input{flex:1 1 200px;max-width:320px;border-radius:999px}
+.bar select{flex:1 1 200px;max-width:320px;font:inherit;font-size:17px;color:var(--ink);min-height:48px;padding:0 44px 0 18px;border:2px solid var(--line);border-radius:999px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' stroke='%23ff6f91' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center/18px;appearance:none;-webkit-appearance:none;cursor:pointer}
+.bar select:focus{outline:none;border-color:var(--acc)}
 .sum{display:flex;gap:8px;flex-wrap:wrap}
 .pill{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 14px;white-space:nowrap}
 .pill b{color:var(--acc);font-size:20px;font-weight:400}
@@ -106,7 +107,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   </form>
 
   <div class="bar">
-    <input id="q" type="search" placeholder="找名字或代禱對象" aria-label="搜尋">
+    <select id="q" aria-label="篩選得少或代禱對象"><option value="">全部小卡</option></select>
     <div class="sum"><span class="pill"><b id="tc">0</b> 位得少</span><span class="pill">一起禱告 <b id="tp">0</b> 次</span></div>
     <span class="st" id="st">載入中…</span>
   </div>
@@ -128,14 +129,19 @@ try{const v=localStorage.getItem('pc-name');if(v)$('name').value=v}catch(e){}
 function render(){
   const keep={};let foc=null;
   document.querySelectorAll('.at input').forEach(i=>{keep[i.dataset.n]=i.value;if(i===document.activeElement)foc=i.dataset.n});
-  const q=$('q').value.trim().toLowerCase();
   const groups=new Map();
   [...cards].sort((x,y)=>x.created-y.created).forEach(c=>{if(!groups.has(c.name))groups.set(c.name,[]);groups.get(c.name).push(c)});
-  const list=[...groups].filter(([n,ts])=>!q||n.toLowerCase().includes(q)||ts.some(t=>t.target.toLowerCase().includes(q)));
+  const sel=$('q'),q=sel.value,names=[...groups.keys()],targets=[...new Set(cards.map(c=>c.target))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+  if(q&&!(q[0]==='n'?names:targets).includes(q.slice(2)))sel.value='';
+  const qv=sel.value,qk=qv[0],qs=qv.slice(2);
+  const ok=JSON.stringify([names,targets]);
+  if(sel.dataset.k!==ok){sel.dataset.k=ok;sel.innerHTML='<option value="">全部小卡</option>'+(names.length?`<optgroup label="得少">${names.map(n=>`<option value="n:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:'')+(targets.length?`<optgroup label="代禱對象">${targets.map(t=>`<option value="t:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup>`:'');
+  sel.value=qv;}
+  const list=[...groups].map(([n,ts])=>[n,qk==='t'?ts.filter(t=>t.target===qs):ts,ts]).filter(([n,ts])=>!qv||(qk==='n'?n===qs:ts.length));
   $('tc').textContent=groups.size;
   $('tp').textContent=cards.reduce((a,c)=>a+(Number(c.count)||0),0);
-  $('g').innerHTML=list.length?list.map(([n,ts])=>`<article class="c" style="--tone:var(${TONES[[...groups.keys()].indexOf(n)%4]})">
-    <div class="hd"><div class="av">${esc([...n][0]||'')}</div><div class="who">${esc(n)}</div><div class="tot"><b>${ts.reduce((a,c)=>a+(Number(c.count)||0),0)}</b>次</div></div>
+  $('g').innerHTML=list.length?list.map(([n,ts,all])=>`<article class="c" style="--tone:var(${TONES[[...groups.keys()].indexOf(n)%4]})">
+    <div class="hd"><div class="av">${esc([...n][0]||'')}</div><div class="who">${esc(n)}</div><div class="tot"><b>${all.reduce((a,c)=>a+(Number(c.count)||0),0)}</b>次</div></div>
     <div class="list">${ts.map(c=>`<div class="t" data-id="${esc(c.id)}">
       <div class="for">${esc(c.target)}</div>
       <div class="n">${Number(c.count)||0}<small>次</small></div>
@@ -169,7 +175,7 @@ async function load(){
   }catch(err){fail('讀取',err)}
 }
 
-$('q').addEventListener('input',render);
+$('q').addEventListener('change',render);
 $('g').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.at input')){e.preventDefault();e.target.nextElementSibling.click()}});
 
 $('f').addEventListener('submit',async e=>{
