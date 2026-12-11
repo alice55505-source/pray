@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>得少代禱小卡</title>
-<meta name="claude:search" content="可愛的線上代禱小卡牆。每位得少一張粉彩小卡，可以加入多個代禱對象，每為對方禱告一次就按愛心 +1 累計次數。資料同步給所有開啟頁面的人。類似禱告牆、代禱清單、prayer wall。">
+<meta name="claude:search" content="可愛的線上代禱小卡牆。開頭先點自己的名字或新增，進去只看到自己的小卡；每位得少一張粉彩小卡，可以加入多個代禱對象，每為對方禱告一次就按愛心 +1 累計次數。資料同步給所有開啟頁面的人。類似禱告牆、代禱清單、prayer wall。">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ffd6e0">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
@@ -38,16 +38,22 @@ input{font-size:17px;padding:10px 14px;min-height:48px;border:2px solid var(--li
 input:focus{outline:none;border-color:var(--acc)}
 button{min-height:48px;border:0;border-radius:16px;cursor:pointer;padding:0 18px}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.go{background:var(--acc);color:#fff;font-size:18px;border-radius:999px;white-space:nowrap}
 .box form{display:grid;gap:12px}
-.go:hover{background:var(--accd)}
-.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:22px 0 16px}
-.bar select{flex:1 1 200px;max-width:320px;font:inherit;font-size:17px;color:var(--ink);min-height:48px;padding:0 44px 0 18px;border:2px solid var(--line);border-radius:999px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' stroke='%23ff6f91' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center/18px;appearance:none;-webkit-appearance:none;cursor:pointer}
-.bar select:focus{outline:none;border-color:var(--acc)}
-.sum{display:flex;gap:8px;flex-wrap:wrap}
-.pill{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 14px;white-space:nowrap}
-.pill b{color:var(--acc);font-size:20px;font-weight:400}
+.hh{font:400 26px/1.2 "Huninn","Noto Sans TC",sans-serif;margin:26px 0 14px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 10px 14px;min-height:150px;background:var(--tone);border:2px solid var(--line);border-radius:24px;box-shadow:0 6px 0 var(--line);font-size:20px;transition:transform .12s}
+.pick:active{transform:translateY(3px);box-shadow:0 3px 0 var(--line)}
+.pick .av{width:58px;height:58px;font-size:26px}
+.pick small{font-size:13px;color:var(--ink);opacity:.7}
+.pick.newp{background:var(--card);border:3px dashed var(--line);box-shadow:none;color:var(--accd);justify-content:center}
+.pick.newp b{font-size:40px;font-weight:400;line-height:1}
+.foot{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:24px;color:var(--mute);font-size:15px}
+.foot b{color:var(--acc);font-size:20px;font-weight:400}
+.bar{display:flex;align-items:center;gap:12px;margin:22px 0 16px}
+.back{background:var(--card);border:2px solid var(--line);border-radius:999px;font-size:16px;white-space:nowrap}
+.mine{max-width:560px}
 .st{font-size:13px;color:var(--mute);margin-left:auto}
+[hidden]{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px;align-items:start}
 .c{background:var(--card);border-radius:24px;box-shadow:0 8px 0 var(--line);overflow:hidden;border:2px solid var(--line)}
 .hd{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--tone)}
@@ -77,7 +83,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .box .danger{color:var(--accd)}
 .box .ok{background:var(--acc);color:#fff}
 .box .no{background:none;color:var(--mute)}
-@media(max-width:600px){.bar{position:static}.bar .go,.bar select{flex:1 1 100%;max-width:none}.st{margin-left:0;width:100%}.top{gap:12px}}
+@media(max-width:600px){.top{gap:12px}.picks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.fly{animation:none;opacity:0}.pray{transition:none}}
 </style>
 </head>
@@ -100,14 +106,16 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     </div>
   </header>
 
-  <div class="bar">
-    <button class="go" id="new" type="button">＋ 新增得少</button>
-    <select id="q" aria-label="選擇得少"><option value="">全部得少</option></select>
-    <div class="sum"><span class="pill"><b id="tc">0</b> 位得少</span><span class="pill">一起禱告 <b id="tp">0</b> 次</span></div>
-    <span class="st" id="st">載入中…</span>
-  </div>
+  <section id="home">
+    <h2 class="hh">你是誰？點你的名字</h2>
+    <div class="picks" id="picks"></div>
+    <div class="foot"><span>大家一起禱告了 <b id="tp">0</b> 次</span><span class="st" id="st">載入中…</span></div>
+  </section>
 
-  <div class="grid" id="g"></div>
+  <section id="mineV" hidden>
+    <div class="bar"><button class="back" id="back" type="button">← 換人</button><span class="st" id="st2"></span></div>
+    <div class="mine" id="g"></div>
+  </section>
 </main>
 
 <div class="dlg" id="dlg"><div class="box" id="box"></div></div>
@@ -118,32 +126,55 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-5-4-9-7.3-9-11.3C3 6.8 5.1 5 7.5 5c1.9 0 3.4 1 4.5 2.6C13.1 6 14.6 5 16.5 5 18.9 5 21 6.8 21 9.7 21 13.7 17 17 12 21z" fill="#ff6f91"/></svg>';
 const TONES=['--y','--p','--b','--g'];
-let cards=[],busy=new Set();
+let cards=[],busy=new Set(),loaded=false;
 
+let me=null;
+function groupsOf(){
+  const g=new Map();
+  [...cards].sort((x,y)=>x.created-y.created).forEach(c=>{if(!g.has(c.name))g.set(c.name,[]);g.get(c.name).push(c)});
+  return g;
+}
+const sumOf=ts=>ts.reduce((a,c)=>a+(Number(c.count)||0),0);
 function render(){
-  const keep={};let foc=null;
-  document.querySelectorAll('.at input').forEach(i=>{keep[i.dataset.n]=i.value;if(i===document.activeElement)foc=i.dataset.n});
-  const groups=new Map();
-  [...cards].sort((x,y)=>x.created-y.created).forEach(c=>{if(!groups.has(c.name))groups.set(c.name,[]);groups.get(c.name).push(c)});
-  const sel=$('q'),names=[...groups.keys()];
-  if(sel.value&&!names.includes(sel.value))sel.value='';
-  const qv=sel.value,ok=JSON.stringify(names);
-  if(sel.dataset.k!==ok){sel.dataset.k=ok;sel.innerHTML='<option value="">全部得少</option>'+names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');sel.value=qv;}
-  const list=[...groups].map(([n,ts])=>[n,ts,ts]).filter(([n])=>!qv||n===qv);
-  $('tc').textContent=groups.size;
-  $('tp').textContent=cards.reduce((a,c)=>a+(Number(c.count)||0),0);
-  $('g').innerHTML=list.length?list.map(([n,ts,all])=>`<article class="c" style="--tone:var(${TONES[[...groups.keys()].indexOf(n)%4]})">
-    <div class="hd"><div class="av">${esc([...n][0]||'')}</div><div class="who">${esc(n)}</div><div class="tot"><b>${all.reduce((a,c)=>a+(Number(c.count)||0),0)}</b>次</div></div>
+  const groups=groupsOf(),names=[...groups.keys()];
+  $('tp').textContent=sumOf(cards);
+  if(me&&!groups.has(me)&&loaded)me=null;
+  $('home').hidden=!!me;$('mineV').hidden=!me;
+  if(!me){
+    let last='';try{last=localStorage.getItem('pc-name')||''}catch(e){}
+    const order=names.includes(last)?[last,...names.filter(n=>n!==last)]:names;
+    $('picks').innerHTML=order.map(n=>`<button class="pick" type="button" data-n="${esc(n)}" style="--tone:var(${TONES[names.indexOf(n)%4]})">
+      <span class="av">${esc([...n][0]||'')}</span><span>${esc(n)}</span><small>${n===last?'上次是我・':''}禱告 ${sumOf(groups.get(n))} 次</small></button>`).join('')+
+      `<button class="pick newp" id="new" type="button"><b>＋</b><span>我是新朋友</span></button>`;
+    return;
+  }
+  const keep=document.querySelector('.at input'),kv=keep?keep.value:'',kf=keep&&keep===document.activeElement;
+  const ts=groups.get(me)||[];
+  $('g').innerHTML=`<article class="c" style="--tone:var(${TONES[Math.max(0,names.indexOf(me))%4]})">
+    <div class="hd"><div class="av">${esc([...me][0]||'')}</div><div class="who">${esc(me)}</div><div class="tot"><b>${sumOf(ts)}</b>次</div></div>
     <div class="list">${ts.map(c=>`<div class="t" data-id="${esc(c.id)}">
       <div class="for">${esc(c.target)}</div>
       <div class="n">${Number(c.count)||0}<small>次</small></div>
       <button class="pray" data-a="pray" type="button" aria-label="我為${esc(c.target)}禱告了，加一次">${HEART}</button>
       <button class="more" data-a="more" type="button" aria-label="更多">⋯</button>
     </div>`).join('')}</div>
-    <div class="at"><input data-n="${esc(n)}" maxlength="60" placeholder="再加一個代禱對象" value="${esc(keep[n]||'')}"><button data-a="addt" type="button">加入</button></div>
-  </article>`).join(''):`<div class="empty">${cards.length?'找不到符合的小卡':'還沒有小卡喔～<br>按「＋ 新增得少」開始吧！'}</div>`;
-  if(foc!==null){const i=[...document.querySelectorAll('.at input')].find(x=>x.dataset.n===foc);if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
+    <div class="at"><input maxlength="60" placeholder="再加一個代禱對象" value="${esc(kv)}"><button data-a="addt" type="button">加入</button></div>
+  </article>`;
+  if(kf){const i=document.querySelector('.at input');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 }
+function enter(n){
+  me=n;try{localStorage.setItem('pc-name',n)}catch(e){}
+  try{history.pushState({me:n},'')}catch(e){}
+  render();scrollTo(0,0);
+}
+function leave(){if(history.state&&history.state.me)history.back();else{me=null;render()}}
+window.addEventListener('popstate',e=>{me=e.state&&e.state.me||null;render()});
+$('back').addEventListener('click',leave);
+$('picks').addEventListener('click',e=>{
+  const b=e.target.closest('.pick');if(!b)return;
+  if(b.id==='new')return newDlg();
+  enter(b.dataset.n);
+});
 
 let cur=null;
 const open=html=>{$('box').innerHTML=html;$('dlg').classList.add('on')};
@@ -157,43 +188,41 @@ async function api(path,opt={}){
   if(!r.ok)throw new Error(d.error||('HTTP '+r.status));
   return d;
 }
-const fail=(w,err)=>{$('st').textContent=(navigator.onLine===false||err instanceof TypeError)?'目前離線，連上網路後會自動同步':w+'失敗：'+(err.message||err)};
+const say=t=>{$('st').textContent=t;$('st2').textContent=t};
+const fail=(w,err)=>{say((navigator.onLine===false||err instanceof TypeError)?'目前離線，連上網路後會自動同步':w+'失敗：'+(err.message||err))};
 window.addEventListener('online',load);
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 async function load(){
   try{
-    cards=await api('');
-    $('st').textContent='已同步 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+    cards=await api('');loaded=true;
+    say('已同步 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));
     if(!$('dlg').classList.contains('on'))render();
   }catch(err){fail('讀取',err)}
 }
 
-$('q').addEventListener('change',render);
 $('g').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.at input')){e.preventDefault();e.target.nextElementSibling.click()}});
 
-$('new').addEventListener('click',()=>{
-  let v='';try{v=localStorage.getItem('pc-name')||''}catch(e){}
+function newDlg(){
   cur=null;
-  open(`<h2>新增得少小卡</h2><form id="f">
-    <label>得少姓名<input id="name" required maxlength="20" placeholder="例如：小恩" value="${esc(v)}"></label>
-    <label>第一個代禱對象<input id="target" required maxlength="60" placeholder="例如：同學阿傑認識耶穌"></label>
-    <button class="ok" type="submit">＋ 新增</button><button class="no" data-m="x" type="button">取消</button></form>`);
-  $(v?'target':'name').focus();
-});
+  open(`<h2>歡迎新朋友！</h2><form id="f">
+    <label>你的名字<input id="name" required maxlength="20" placeholder="例如：小恩"></label>
+    <label>想為誰／什麼事禱告？<input id="target" required maxlength="60" placeholder="例如：同學阿傑認識耶穌"></label>
+    <button class="ok" type="submit">開始</button><button class="no" data-m="x" type="button">取消</button></form>`);
+  $('name').focus();
+}
 $('box').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('name').value.trim(),target=$('target').value.trim();
   if(!name||!target)return;
-  try{localStorage.setItem('pc-name',name)}catch(e){}
-  close();
-  try{await api('',{method:'POST',body:JSON.stringify({name,target})});await load();const w=[...document.querySelectorAll('.who')].find(x=>x.textContent===name);if(w)w.closest('.c').scrollIntoView({behavior:'smooth',block:'center'})}
+  $('dlg').classList.remove('on');
+  try{await api('',{method:'POST',body:JSON.stringify({name,target})});await load();enter(name)}
   catch(err){fail('儲存',err)}
 });
 
 $('g').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
   if(b.dataset.a==='addt'){
-    const i=b.previousElementSibling,name=i.dataset.n,target=i.value.trim();if(!target){i.focus();return}
+    const i=b.previousElementSibling,name=me,target=i.value.trim();if(!target){i.focus();return}
     try{await api('',{method:'POST',body:JSON.stringify({name,target})});i.value='';load()}catch(err){fail('儲存',err)}
     return;
   }
@@ -224,16 +253,15 @@ $('box').addEventListener('click',e=>{
   const c=cur,path='/'+encodeURIComponent(c.id),m=b.dataset.m;
   if(m==='x')return close();
   if(m==='minus'){close();return bump(c,-1)}
-  if(m==='del')return open(`<h2>確定要刪除嗎？</h2><div>${esc(c.name)}：${esc(c.target)}</div>
+  if(m==='del')return open(`<h2>確定要刪除嗎？</h2><div>${esc(c.target)}</div>
     <button class="ok" data-m="delok" type="button">刪除</button><button class="no" data-m="x" type="button">取消</button>`);
   if(m==='delok'){close();return api(path,{method:'DELETE'}).then(load,err=>fail('刪除',err))}
   if(m==='edit')return open(`<h2>修改文字</h2>
-    <label>得少姓名<input id="en" maxlength="20" value="${esc(c.name)}"></label>
     <label>代禱對象<input id="et" maxlength="60" value="${esc(c.target)}"></label>
     <button class="ok" data-m="save" type="button">儲存</button><button class="no" data-m="x" type="button">取消</button>`);
   if(m==='save'){
-    const name=$('en').value.trim(),target=$('et').value.trim();close();
-    if(name&&target&&(name!==c.name||target!==c.target))api(path,{method:'PATCH',body:JSON.stringify({name,target})}).then(load,err=>fail('更新',err));
+    const target=$('et').value.trim();close();
+    if(target&&target!==c.target)api(path,{method:'PATCH',body:JSON.stringify({name:c.name,target})}).then(load,err=>fail('更新',err));
   }
 });
 
