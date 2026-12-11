@@ -52,7 +52,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pick.newp b{font-size:40px;font-weight:400;line-height:1}
 .foot{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:24px;color:var(--mute);font-size:15px}
 .foot b{color:var(--acc);font-size:20px;font-weight:400}
-.bar{display:flex;align-items:center;gap:12px;margin:22px 0 16px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:22px 0 16px}
+#move{color:var(--mute);font-size:14px;min-height:40px}
 .back{background:var(--card);border:2px solid var(--line);border-radius:999px;font-size:16px;white-space:nowrap}
 .mine{max-width:560px}
 .st{font-size:13px;color:var(--mute);margin-left:auto}
@@ -116,7 +117,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   </section>
 
   <section id="mineV" hidden>
-    <div class="bar"><button class="back" id="back" type="button">← 換人</button><span class="st" id="st2"></span></div>
+    <div class="bar"><button class="back" id="back" type="button">← 換人</button><button class="back" id="move" type="button"></button><span class="st" id="st2"></span></div>
     <div class="mine" id="g"></div>
   </section>
 </main>
@@ -159,6 +160,7 @@ function render(){
     return;
   }
   const keep=document.querySelector('.at input'),kv=keep?keep.value:'',kf=keep&&keep===document.activeElement;
+  $('move').textContent=me.startsWith('adult|')?'換到得少區':'換到聖徒／家長區';
   const ts=groups.get(me)||[],mn=nameOf(me),rk=names.filter(k=>k.startsWith(me.split('|')[0]+'|'));
   $('g').innerHTML=`<article class="c" style="--tone:var(${TONES[Math.max(0,rk.indexOf(me))%4]})">
     <div class="hd"><div class="av">${esc([...mn][0]||'')}</div><div class="who">${esc(mn)}</div><div class="tot"><b>${sumOf(ts)}</b>次</div></div>
@@ -180,6 +182,12 @@ function enter(n){
 function leave(){if(history.state&&history.state.me)history.back();else{me=null;render()}}
 window.addEventListener('popstate',e=>{me=e.state&&e.state.me||null;render()});
 $('back').addEventListener('click',leave);
+$('move').addEventListener('click',()=>{
+  const from=me.split('|')[0],to=from==='adult'?'youth':'adult',label=to==='adult'?'聖徒／家長':'得少';
+  cur={move:true,from,to};
+  open(`<h2>把「${esc(nameOf(me))}」換到${label}區？</h2><div>所有代禱對象和次數都會一起搬過去。</div>
+    <button class="ok" data-m="moveok" type="button">確定換區</button><button class="no" data-m="x" type="button">取消</button>`);
+});
 $('picks').addEventListener('click',e=>{
   const b=e.target.closest('.pick');if(!b)return;
   if(b.dataset.new)return newDlg(b.dataset.new);
@@ -261,6 +269,11 @@ $('box').addEventListener('click',e=>{
   const b=e.target.closest('button[data-m]');if(!b)return;
   if(b.dataset.m==='x')return close();
   if(!cur)return;
+  if(b.dataset.m==='moveok'){
+    const {from,to}=cur,name=nameOf(me);$('dlg').classList.remove('on');
+    api('/../move',{method:'POST',body:JSON.stringify({name,from,to})}).then(async()=>{await load();me=to+'|'+name;try{localStorage.setItem('pc-me',me);history.replaceState({me},'')}catch(e){}render()},err=>fail('換區',err));
+    return;
+  }
   const c=cur,path='/'+encodeURIComponent(c.id),m=b.dataset.m;
   if(m==='x')return close();
   if(m==='minus'){close();return bump(c,-1)}
