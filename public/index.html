@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>得少代禱小卡</title>
-<meta name="claude:search" content="可愛的線上代禱小卡牆。開頭先點自己的名字或新增，進去只看到自己的小卡；每位得少一張粉彩小卡，可以加入多個代禱對象，每為對方禱告一次就按愛心 +1 累計次數。資料同步給所有開啟頁面的人。類似禱告牆、代禱清單、prayer wall。">
+<meta name="claude:search" content="可愛的線上代禱小卡牆。開頭分成聖徒／家長與得少兩區，先點自己的名字或新增，進去只看到自己的小卡；每位得少一張粉彩小卡，可以加入多個代禱對象，每為對方禱告一次就按愛心 +1 累計次數。資料同步給所有開啟頁面的人。類似禱告牆、代禱清單、prayer wall。">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ffd6e0">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
@@ -39,7 +39,10 @@ input:focus{outline:none;border-color:var(--acc)}
 button{min-height:48px;border:0;border-radius:16px;cursor:pointer;padding:0 18px}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .box form{display:grid;gap:12px}
-.hh{font:400 26px/1.2 "Huninn","Noto Sans TC",sans-serif;margin:26px 0 14px}
+.sec{display:flex;align-items:center;gap:10px;font:400 20px/1.3 "Huninn","Noto Sans TC",sans-serif;margin:22px 0 12px}
+.sec::after{content:"";flex:1;border-top:2px dotted var(--line)}
+.sec span{background:var(--tag);padding:2px 14px;border-radius:999px}
+.hh{font:400 26px/1.2 "Huninn","Noto Sans TC",sans-serif;margin:26px 0 0}
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
 .pick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 10px 14px;min-height:150px;background:var(--tone);border:2px solid var(--line);border-radius:24px;box-shadow:0 6px 0 var(--line);font-size:20px;transition:transform .12s}
 .pick:active{transform:translateY(3px);box-shadow:0 3px 0 var(--line)}
@@ -102,13 +105,13 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     </svg>
     <div>
       <h1>得少代禱小卡</h1>
-      <p class="sub">為你在乎的人禱告，每禱告一次就按一下愛心</p>
+      <p class="sub">聖徒、家長和得少一起為在乎的人禱告，每禱告一次就按一下愛心</p>
     </div>
   </header>
 
   <section id="home">
     <h2 class="hh">你是誰？點你的名字</h2>
-    <div class="picks" id="picks"></div>
+    <div id="picks"></div>
     <div class="foot"><span>大家一起禱告了 <b id="tp">0</b> 次</span><span class="st" id="st">載入中…</span></div>
   </section>
 
@@ -131,9 +134,13 @@ let cards=[],busy=new Set(),loaded=false;
 let me=null;
 function groupsOf(){
   const g=new Map();
-  [...cards].sort((x,y)=>x.created-y.created).forEach(c=>{if(!g.has(c.name))g.set(c.name,[]);g.get(c.name).push(c)});
+  [...cards].sort((x,y)=>x.created-y.created).forEach(c=>{const k=keyOf(c);if(!g.has(k))g.set(k,[]);g.get(k).push(c)});
   return g;
 }
+const SECS=[['adult','聖徒／家長','--b'],['youth','得少','--y']];
+const roleOf=c=>c.role==='adult'?'adult':'youth';
+const keyOf=c=>roleOf(c)+'|'+c.name;
+const nameOf=k=>k.slice(k.indexOf('|')+1);
 const sumOf=ts=>ts.reduce((a,c)=>a+(Number(c.count)||0),0);
 function render(){
   const groups=groupsOf(),names=[...groups.keys()];
@@ -141,21 +148,24 @@ function render(){
   if(me&&!groups.has(me)&&loaded)me=null;
   $('home').hidden=!!me;$('mineV').hidden=!me;
   if(!me){
-    let last='';try{last=localStorage.getItem('pc-name')||''}catch(e){}
-    const order=names.includes(last)?[last,...names.filter(n=>n!==last)]:names;
-    $('picks').innerHTML=order.map(n=>`<button class="pick" type="button" data-n="${esc(n)}" style="--tone:var(${TONES[names.indexOf(n)%4]})">
-      <span class="av">${esc([...n][0]||'')}</span><span>${esc(n)}</span><small>${n===last?'上次是我・':''}禱告 ${sumOf(groups.get(n))} 次</small></button>`).join('')+
-      `<button class="pick newp" id="new" type="button"><b>＋</b><span>我是新朋友</span></button>`;
+    let last='';try{last=localStorage.getItem('pc-me')||''}catch(e){}
+    $('picks').innerHTML=SECS.map(([r,label,tg])=>{
+      const ks=names.filter(k=>k.startsWith(r+'|'));
+      const order=ks.includes(last)?[last,...ks.filter(k=>k!==last)]:ks;
+      return `<h3 class="sec" style="--tag:var(${tg})"><span>${label}</span></h3><div class="picks">`+order.map(k=>`<button class="pick" type="button" data-k="${esc(k)}" style="--tone:var(${TONES[ks.indexOf(k)%4]})">
+        <span class="av">${esc([...nameOf(k)][0]||'')}</span><span>${esc(nameOf(k))}</span><small>${k===last?'上次是我・':''}禱告 ${sumOf(groups.get(k))} 次</small></button>`).join('')+
+        `<button class="pick newp" data-new="${r}" type="button"><b>＋</b><span>新增</span></button></div>`;
+    }).join('');
     return;
   }
   const keep=document.querySelector('.at input'),kv=keep?keep.value:'',kf=keep&&keep===document.activeElement;
-  const ts=groups.get(me)||[];
-  $('g').innerHTML=`<article class="c" style="--tone:var(${TONES[Math.max(0,names.indexOf(me))%4]})">
-    <div class="hd"><div class="av">${esc([...me][0]||'')}</div><div class="who">${esc(me)}</div><div class="tot"><b>${sumOf(ts)}</b>次</div></div>
+  const ts=groups.get(me)||[],mn=nameOf(me),rk=names.filter(k=>k.startsWith(me.split('|')[0]+'|'));
+  $('g').innerHTML=`<article class="c" style="--tone:var(${TONES[Math.max(0,rk.indexOf(me))%4]})">
+    <div class="hd"><div class="av">${esc([...mn][0]||'')}</div><div class="who">${esc(mn)}</div><div class="tot"><b>${sumOf(ts)}</b>次</div></div>
     <div class="list">${ts.map(c=>`<div class="t" data-id="${esc(c.id)}">
       <div class="for">${esc(c.target)}</div>
       <div class="n">${Number(c.count)||0}<small>次</small></div>
-      <button class="pray" data-a="pray" type="button" aria-label="我為${esc(c.target)}禱告了，加一次">${HEART}</button>
+      <button class="pray" data-a="pray" type="button" aria-label="為${esc(c.target)}禱告了，加一次">${HEART}</button>
       <button class="more" data-a="more" type="button" aria-label="更多">⋯</button>
     </div>`).join('')}</div>
     <div class="at"><input maxlength="60" placeholder="再加一個代禱對象" value="${esc(kv)}"><button data-a="addt" type="button">加入</button></div>
@@ -163,7 +173,7 @@ function render(){
   if(kf){const i=document.querySelector('.at input');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 }
 function enter(n){
-  me=n;try{localStorage.setItem('pc-name',n)}catch(e){}
+  me=n;try{localStorage.setItem('pc-me',n)}catch(e){}
   try{history.pushState({me:n},'')}catch(e){}
   render();scrollTo(0,0);
 }
@@ -172,8 +182,8 @@ window.addEventListener('popstate',e=>{me=e.state&&e.state.me||null;render()});
 $('back').addEventListener('click',leave);
 $('picks').addEventListener('click',e=>{
   const b=e.target.closest('.pick');if(!b)return;
-  if(b.id==='new')return newDlg();
-  enter(b.dataset.n);
+  if(b.dataset.new)return newDlg(b.dataset.new);
+  enter(b.dataset.k);
 });
 
 let cur=null;
@@ -202,9 +212,10 @@ async function load(){
 
 $('g').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.at input')){e.preventDefault();e.target.nextElementSibling.click()}});
 
-function newDlg(){
-  cur=null;
-  open(`<h2>歡迎新朋友！</h2><form id="f">
+let newRole='youth';
+function newDlg(r){
+  cur=null;newRole=r;
+  open(`<h2>新增${r==='adult'?'聖徒／家長':'得少'}</h2><form id="f">
     <label>你的名字<input id="name" required maxlength="20" placeholder="例如：小恩"></label>
     <label>想為誰／什麼事禱告？<input id="target" required maxlength="60" placeholder="例如：同學阿傑認識耶穌"></label>
     <button class="ok" type="submit">開始</button><button class="no" data-m="x" type="button">取消</button></form>`);
@@ -215,15 +226,15 @@ $('box').addEventListener('submit',async e=>{
   const name=$('name').value.trim(),target=$('target').value.trim();
   if(!name||!target)return;
   $('dlg').classList.remove('on');
-  try{await api('',{method:'POST',body:JSON.stringify({name,target})});await load();enter(name)}
+  try{await api('',{method:'POST',body:JSON.stringify({name,target,role:newRole})});await load();enter(newRole+'|'+name)}
   catch(err){fail('儲存',err)}
 });
 
 $('g').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
   if(b.dataset.a==='addt'){
-    const i=b.previousElementSibling,name=me,target=i.value.trim();if(!target){i.focus();return}
-    try{await api('',{method:'POST',body:JSON.stringify({name,target})});i.value='';load()}catch(err){fail('儲存',err)}
+    const i=b.previousElementSibling,target=i.value.trim();if(!target){i.focus();return}
+    try{await api('',{method:'POST',body:JSON.stringify({name:nameOf(me),target,role:me.split('|')[0]})});i.value='';load()}catch(err){fail('儲存',err)}
     return;
   }
   const id=b.closest('.t').dataset.id,c=cards.find(x=>x.id===id);if(!c)return;

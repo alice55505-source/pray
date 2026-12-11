@@ -1,8 +1,8 @@
-const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-const clean = (v, max) => String(v ?? '').trim().slice(0, max);
+import { ensure, json, clean } from '../../_lib/db.js';
 
 // PATCH body: {delta:1|-1} 調整次數，或 {name,target} 編輯
 export async function onRequestPatch({ request, env, params }) {
+  await ensure(env);
   const b = await request.json().catch(() => ({}));
   if (b.delta === 1 || b.delta === -1) {
     await env.DB.prepare('UPDATE cards SET count = MAX(0, count + ?) WHERE id = ?').bind(b.delta, params.id).run();
@@ -16,6 +16,7 @@ export async function onRequestPatch({ request, env, params }) {
 }
 
 export async function onRequestDelete({ env, params }) {
+  await ensure(env);
   await env.DB.prepare('DELETE FROM cards WHERE id = ?').bind(params.id).run();
   return json({ ok: true });
 }
